@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "scp173",
+  "version": "${version}",
+  "name": "SCP-173",
+  "description": "SCP-173: не моргай.",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.scp173.Scp173Mod"],
+    "client": ["com.scp173.client.Scp173Client"]
+  },
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "1.21.4", "java": ">=21", "fabric-api": "*" }
+}
