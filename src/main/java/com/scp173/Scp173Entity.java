@@ -1,7 +1,11 @@
 package com.scp173;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.block.BlockState;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
@@ -21,6 +25,7 @@ public class Scp173Entity extends PathAwareEntity {
     private boolean frozen;
     private boolean claimed;
     private float frozenYaw;
+    private int puddleTimer = 20 * 30;
 
     public Scp173Entity(EntityType<? extends PathAwareEntity> type, World world) {
         super(type, world);
@@ -54,7 +59,15 @@ public class Scp173Entity extends PathAwareEntity {
         if (seen && !frozen) frozenYaw = getYaw();
         frozen = seen;
 
-        ServerPlayerEntity target = Scp173Manager.nearestTarget(world, getPos());
+        if (--puddleTimer <= 0) {
+            // раз в 30-60 секунд оставляет под собой лужу
+            puddleTimer = random.nextBetween(20 * 30, 20 * 60);
+            leavePuddle(world);
+        }
+
+        // Житель в том же чанке важнее игрока
+        LivingEntity target = villagerInChunk(world);
+        if (target == null) target = Scp173Manager.nearestTarget(world, getPos());
         if (frozen || target == null) {
             getNavigation().stop();
             return;
@@ -71,7 +84,26 @@ public class Scp173Entity extends PathAwareEntity {
         }
     }
 
-    private void snapNeck(ServerWorld world, ServerPlayerEntity target) {
+    private LivingEntity villagerInChunk(ServerWorld world) {
+        LivingEntity best = null;
+        for (VillagerEntity villager : world.getEntitiesByClass(VillagerEntity.class,
+                getBoundingBox().expand(16, 24, 16),
+                v -> v.isAlive() && v.getChunkPos().equals(getChunkPos()))) {
+            if (best == null || squaredDistanceTo(villager) < squaredDistanceTo(best)) best = villager;
+        }
+        return best;
+    }
+
+    private void leavePuddle(ServerWorld world) {
+        BlockPos pos = getBlockPos();
+        BlockState puddle = Scp173Mod.PUDDLE.getDefaultState();
+        if (world.getBlockState(pos).isAir() && puddle.canPlaceAt(world, pos)) {
+            world.setBlockState(pos, puddle);
+            world.playSound(null, pos, SoundEvents.BLOCK_SLIME_BLOCK_PLACE, SoundCategory.HOSTILE, 0.7f, 0.6f);
+        }
+    }
+
+    private void snapNeck(ServerWorld world, LivingEntity target) {
         DamageSource source = new DamageSource(world.getRegistryManager()
                 .getOrThrow(net.minecraft.registry.RegistryKeys.DAMAGE_TYPE)
                 .getOrThrow(Scp173Mod.NECK_SNAP), this);

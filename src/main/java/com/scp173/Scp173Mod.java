@@ -5,6 +5,9 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.block.AbstractBlock;
+import net.minecraft.block.Block;
+import net.minecraft.sound.BlockSoundGroup;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
 import net.minecraft.entity.damage.DamageType;
@@ -33,6 +36,16 @@ public class Scp173Mod implements ModInitializer {
     public static final RegistryKey<DamageType> NECK_SNAP =
             RegistryKey.of(RegistryKeys.DAMAGE_TYPE, id("neck_snap"));
 
+    public static final RegistryKey<Block> PUDDLE_KEY = RegistryKey.of(RegistryKeys.BLOCK, id("puddle"));
+    public static final Block PUDDLE = Registry.register(Registries.BLOCK, PUDDLE_KEY,
+            new PuddleBlock(AbstractBlock.Settings.create()
+                    .registryKey(PUDDLE_KEY)
+                    .noCollision()
+                    .nonOpaque()
+                    .strength(-1.0f, 3600000.0f)
+                    .dropsNothing()
+                    .sounds(BlockSoundGroup.SLIME)));
+
     public static Identifier id(String path) {
         return Identifier.of(ID, path);
     }
@@ -45,6 +58,11 @@ public class Scp173Mod implements ModInitializer {
         Item egg = Registry.register(Registries.ITEM, eggKey,
                 new SpawnEggItem(SCP173, new Item.Settings().registryKey(eggKey)));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> entries.add(egg));
+
+        RegistryKey<Item> mopKey = RegistryKey.of(RegistryKeys.ITEM, id("mop"));
+        Item mop = Registry.register(Registries.ITEM, mopKey,
+                new Item(new Item.Settings().registryKey(mopKey).maxCount(1)));
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries -> entries.add(mop));
 
         PayloadTypeRegistry.playS2C().register(BlinkPayload.ID, BlinkPayload.CODEC);
         ServerTickEvents.END_SERVER_TICK.register(Scp173Manager::tick);
